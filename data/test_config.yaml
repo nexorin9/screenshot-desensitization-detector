@@ -1,0 +1,73 @@
+# 测试用配置文件
+# 用于单元测试和集成测试
+
+# 敏感类型权重配置
+sensitive_type_weights:
+  chinese_name: 8.0
+  phone_number: 10.0
+  id_card: 15.0
+  address: 6.0
+  diagnosis: 12.0
+  amount: 7.0
+  hospital_number: 9.0
+  medical_insurance: 14.0
+  bank_card: 13.0
+  email: 5.0
+  birthday: 4.0
+  family_contact: 8.0
+
+# 检测规则开关
+detection_rules:
+  chinese_name: true
+  phone_number: true
+  id_card: true
+  address: true
+  diagnosis: true
+  amount: true
+  hospital_number: true
+  medical_insurance: true
+  bank_card: true
+  email: true
+  birthday: true
+  family_contact: true
+
+# 评分阈值
+scoring_thresholds:
+  critical: 30.0
+  warning: 70.0
+  info: 100.0
+
+# 图片处理配置
+image_max_size: 2048
+image_preprocessing:
+  enable_grayscale: true
+  enable_denoise: true
+  enable_contrast: true
+  enable_binarize: false
+
+# OCR配置
+ocr:
+  lang: ch
+  use_angle_cls: true
+  use_gpu: false
+  det_algorithm: DB
+  rec_algorithm: CRNN
+
+# 报告配置
+report:
+  output_format: html
+  include_annotated_image: true
+  include_statistics: true
+  include_suggestions: true
+  theme: light
+
+# 测试数据路径
+test_data:
+  sample_screenshots: data/sample_screenshots
+  expected_results: data/expected_results.json
+
+# 性能配置
+performance:
+  batch_size: 4
+  max_workers: 2
+  enable_cache: false

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>截图敏感信息脱敏检测报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        /* 概览卡片 */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .overview-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .overview-card .label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .overview-card .value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .overview-card .value.critical { color: #e74c3c; }
+        .overview-card .value.warning { color: #f39c12; }
+        .overview-card .value.success { color: #27ae60; }
+        /* 分数卡片 */
+        .score-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+        }
+        .score-circle.critical { background: #e74c3c; }
+        .score-circle.warning { background: #f39c12; }
+        .score-circle.success { background: #27ae60; }
+        .score-info h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .score-info .description {
+            color: #666;
+            font-size: 16px;
+        }
+        /* 问题清单 */
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        /* 问题表格 */
+        .problem-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .problem-table th,
+        .problem-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .problem-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #555;
+        }
+        .problem-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        .severity-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .severity-badge.critical {
+            background-color: #fdeaea;
+            color: #e74c3c;
+        }
+        .severity-badge.warning {
+            background-color: #fef5e6;
+            color: #f39c12;
+        }
+        .severity-badge.info {
+            background-color: #eaf4fe;
+            color: #3498db;
+        }
+        .text-preview {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* 统计图表 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        .chart-container {
+            height: 350px;
+        }
+        /* 标注图片 */
+        .annotated-image-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .annotated-image {
+            max-width: 100%;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        /* 建议列表 */
+        .suggestion-list {
+            list-style: none;
+        }
+        .suggestion-list li {
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        .suggestion-list li.warning {
+            border-left-color: #f39c12;
+        }
+        .suggestion-list li.critical {
+            border-left-color: #e74c3c;
+        }
+        /* 图片画廊 */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .gallery-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        .gallery-item img {
+            max-width: 100%;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        .gallery-item .filename {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+            word-break: break-all;
+        }
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        /* 热力图样式 */
+        .heatmap-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px dashed #ddd;
+        }
+        .subsection-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #555;
+        }
+        .heatmap-description {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 15px;
+        }
+        .heatmap-container {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .heatmap-chart {
+            width: 400px;
+            height: 350px;
+            background: #fafafa;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .heatmap-legend {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 15px;
+        }
+        .heatmap-gradient {
+            width: 30px;
+            height: 200px;
+            background: linear-gradient(to bottom, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff);
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        .heatmap-label {
+            font-size: 12px;
+            color: #666;
+        }
+        .hotspot-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .hotspot-info h5 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #555;
+        }
+        .hotspot-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .hotspot-list li {
+            padding: 6px 12px;
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            font-size: 13px;
+            border-left: 3px solid #667eea;
+        }
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .score-card {
+                flex-direction: column;
+                text-align: center;
+            }
+            .problem-table {
+                font-size: 14px;
+            }
+            .problem-table th,
+            .problem-table td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>截图敏感信息脱敏检测报告</h1>
+            <div class="subtitle">
+                <span>生成时间: {{ generated_at }}</span>
+                <span> | </span>
+                <span>版本: {{ report_version }}</span>
+            </div>
+        </div>
+
+        <!-- 概览卡片 -->
+        <div class="overview-grid">
+            <div class="overview-card">
+                <div class="label">截图数量</div>
+                <div class="value">{{ statistics.total_screenshots }}</div>
+            </div>
+            <div class="overview-card">
+                <div class="label">敏感信息项</div>
+                <div class="value">{{ statistics.total_sensitive_items }}</div>
+            </div>
+            <div class="overview-card">
+                <div class="label">严重</div>
+                <div class="value critical">{{ statistics.critical_count }}</div>
+            </div>
+            <div class="overview-card">
+                <div class="label">警告</div>
+                <div class="value warning">{{ statistics.warning_count }}</div>
+            </div>
+            <div class="overview-card">
+                <div class="label">提示</div>
+                <div class="value" style="color: #3498db;">{{ statistics.info_count }}</div>
+            </div>
+        </div>
+
+        <!-- 评分卡片 -->
+        {% if overview.score is defined %}
+        <div class="score-card">
+            <div class="score-circle {% if overview.severity == 'critical' %}critical{% elif overview.severity == 'warning' %}warning{% else %}success{% endif %}">
+                {{ overview.score }}
+            </div>
+            <div class="score-info">
+                <h2>脱敏评分: {{ overview.score_description }}</h2>
+                <p class="description">{{ overview.severity_text }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 问题清单 -->
+        <div class="section">
+            <h3 class="section-title">敏感信息问题清单</h3>
+            {% if problem_list %}
+            <table class="problem-table">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>文件名</th>
+                        <th>敏感类型</th>
+                        <th>文本预览</th>
+                        <th>严重度</th>
+                        <th>位置</th>
+                        <th>整改建议</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in problem_list %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.filename }}</td>
+                        <td>{{ item.sensitive_type }}</td>
+                        <td class="text-preview" title="{{ item.text_preview }}">{{ item.text_preview }}</td>
+                        <td><span class="severity-badge {{ item.severity }}">{{ item.severity }}</span></td>
+                        <td>{{ item.location }}</td>
+                        <td>{{ item.suggestion }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">✓</div>
+                <p>未检测到敏感信息</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 统计图表 -->
+        <div class="section">
+            <h3 class="section-title">统计分析</h3>
+            <div class="charts-grid">
+                <div id="typeDistributionChart" class="chart-container"></div>
+                <div id="severityChart" class="chart-container"></div>
+            </div>
+            {% if heatmap_data and heatmap_data.total_points > 0 %}
+            <div class="heatmap-section">
+                <h4 class="subsection-title">敏感区域热力分布</h4>
+                <p class="heatmap-description">热力图展示敏感信息在截图中的空间分布，颜色越深表示敏感信息越集中</p>
+                <div class="heatmap-container">
+                    <div id="heatmapChart" class="heatmap-chart"></div>
+                    <div class="heatmap-legend">
+                        <span class="heatmap-label low">低密度</span>
+                        <div class="heatmap-gradient"></div>
+                        <span class="heatmap-label high">高密度</span>
+                    </div>
+                </div>
+                {% if heatmap_data.hotspot_regions %}
+                <div class="hotspot-info">
+                    <h5>热点区域（前5个）</h5>
+                    <ul class="hotspot-list">
+                        {% for region in heatmap_data.hotspot_regions[:5] %}
+                        <li>网格({{ region.grid_x }}, {{ region.grid_y }}): {{ region.count }}处敏感信息</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 整改建议 -->
+        {% if suggestions %}
+        <div class="section">
+            <h3 class="section-title">整改建议</h3>
+            <ul class="suggestion-list">
+                {% for suggestion in suggestions %}
+                <li class="{{ suggestion.severity }}">{{ suggestion.text }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- 标注图片 -->
+        {% if annotated_images %}
+        <div class="section">
+            <h3 class="section-title">敏感信息标注图</h3>
+            <div class="image-gallery">
+                {% for item in annotated_images %}
+                <div class="gallery-item">
+                    <img src="{{ item.image_data }}" alt="{{ item.filename }}">
+                    <div class="filename">{{ item.filename }}</div>
+                    <div>评分: {{ item.score }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <p>本报告由截图敏感信息自动脱敏检测器生成</p>
+            <p>仅供内部审查使用</p>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // 类型分布图
+        var typeDistributionChart = echarts.init(document.getElementById('typeDistributionChart'));
+        var typeData = {{ type_distribution_data | safe }};
+        typeDistributionChart.setOption({
+            title: {
+                text: '敏感信息类型分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                top: 'middle'
+            },
+            series: [{
+                name: '敏感类型',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                avoidLabelOverlap: false,
+                itemStyle: {
+                    borderRadius: 10,
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                label: {
+                    show: true,
+                    formatter: '{b}: {c}'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 16,
+                        fontWeight: 'bold'
+                    }
+                },
+                data: typeData
+            }]
+        });
+
+        // 严重度分布图
+        var severityChart = echarts.init(document.getElementById('severityChart'));
+        var severityData = {{ severity_distribution_data | safe }};
+        severityChart.setOption({
+            title: {
+                text: '问题严重度分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            legend: {
+                data: ['数量'],
+                top: '10%'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['严重', '警告', '提示'],
+                axisLabel: {
+                    interval: 0
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '数量'
+            },
+            series: [{
+                name: '数量',
+                type: 'bar',
+                data: severityData,
+                itemStyle: {
+                    color: function(params) {
+                        var colorList = ['#e74c3c', '#f39c12', '#3498db'];
+                        return colorList[params.dataIndex];
+                    },
+                    borderRadius: [5, 5, 0, 0]
+                },
+                label: {
+                    show: true,
+                    position: 'top'
+                }
+            }]
+        });
+
+        // 热力图
+        var heatmapChart = echarts.init(document.getElementById('heatmapChart'));
+        var heatmapData = {{ heatmap_data | tojson }};
+        if (heatmapData && heatmapData.heatmap_data && heatmapData.heatmap_data.length > 0) {
+            var gridSize = heatmapData.grid_size || 50;
+            heatmapChart.setOption({
+                title: {
+                    text: '敏感信息空间分布热力图',
+                    left: 'center'
+                },
+                tooltip: {
+                    position: 'top',
+                    formatter: function (params) {
+                        return '位置: (' + params.data[0] + ', ' + params.data[1] + ')<br/>密度: ' + params.data[2] + '%';
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '15%',
+                    bottom: '10%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: [],
+                    splitArea: {
+                        show: true
+                    },
+                    name: 'X'
+                },
+                yAxis: {
+                    type: 'category',
+                    data: [],
+                    splitArea: {
+                        show: true
+                    },
+                    name: 'Y'
+                },
+                visualMap: {
+                    min: 0,
+                    max: 100,
+                    calculable: true,
+                    orient: 'vertical',
+                    right: '2%',
+                    top: 'center',
+                    inRange: {
+                        color: ['#0000FF', '#00FFFF', '#00FF00', '#FFFF00', '#FF0000']
+                    },
+                    textStyle: {
+                        color: '#333'
+                    }
+                },
+                series: [{
+                    name: '敏感密度',
+                    type: 'heatmap',
+                    data: heatmapData.heatmap_data,
+                    label: {
+                        show: false
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            });
+        }
+
+        // 窗口大小变化时重新渲染图表
+        window.addEventListener('resize', function() {
+            typeDistributionChart.resize();
+            severityChart.resize();
+            if (heatmapChart) {
+                heatmapChart.resize();
+            }
+        });
+    </script>
+</body>
+</html>
